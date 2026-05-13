@@ -1,0 +1,117 @@
+<div class="shell">
+  <section class="auth-card" *ngIf="!authService.isAuthenticated; else chatWorkspace">
+    <div class="auth-badge">Local LLM chatbot</div>
+    <h1>Sign in to continue the conversation</h1>
+    <p>
+      Your chats are saved to your account and restored whenever you log back in.
+    </p>
+
+    <div class="auth-toggle">
+      <button type="button" [class.active]="authMode === 'login'" (click)="switchAuthMode('login')">Login</button>
+      <button type="button" [class.active]="authMode === 'register'" (click)="switchAuthMode('register')">Register</button>
+    </div>
+
+    <form class="auth-form" [formGroup]="authForm" (ngSubmit)="submitAuth()">
+      <label>
+        <span>Username</span>
+        <input type="text" formControlName="username" placeholder="Enter your username">
+        <small *ngIf="usernameControl.touched && usernameControl.invalid">Username is required.</small>
+      </label>
+
+      <label>
+        <span>Password</span>
+        <input type="password" formControlName="password" placeholder="Enter your password">
+        <small *ngIf="passwordControl.touched && passwordControl.invalid">Password must be at least 6 characters.</small>
+      </label>
+
+      <p class="error" *ngIf="authError">{{ authError }}</p>
+
+      <button class="primary-button" type="submit" [disabled]="authLoading">
+        {{ authLoading ? 'Working...' : (authMode === 'login' ? 'Login' : 'Create account') }}
+      </button>
+    </form>
+  </section>
+
+  <ng-template #chatWorkspace>
+    <section class="dashboard">
+      <aside class="sidebar">
+        <div class="brand-panel">
+          <div>
+            <div class="eyebrow">Signed in as</div>
+            <h2>{{ authService.username }}</h2>
+          </div>
+          <button type="button" class="ghost-button" (click)="logout()">Logout</button>
+        </div>
+
+        <button type="button" class="new-chat-button" (click)="startNewConversation()">
+          + New conversation
+        </button>
+
+        <div class="history-header">
+          <span>Conversation history</span>
+          <button type="button" class="ghost-link" (click)="loadHistory(false)">Refresh</button>
+        </div>
+
+        <div class="history-list" *ngIf="sessions.length > 0; else emptyHistory">
+          <button
+            type="button"
+            class="history-item"
+            *ngFor="let session of sessions; trackBy: trackBySessionId"
+            [class.active]="session.sessionId === selectedSessionId"
+            (click)="openConversation(session.sessionId)">
+            <strong>{{ session.title }}</strong>
+            <span>{{ session.messageCount }} messages</span>
+          </button>
+        </div>
+
+        <ng-template #emptyHistory>
+          <p class="empty-state">No saved chats yet. Start the first conversation from the main panel.</p>
+        </ng-template>
+      </aside>
+
+      <main class="chat-panel">
+        <header class="chat-header">
+          <div>
+            <div class="eyebrow">Chat workspace</div>
+            <h1>{{ selectedTitle }}</h1>
+          </div>
+          <div class="status-pill" [class.busy]="sendingMessage || loadingHistory">
+            {{ sendingMessage ? 'Thinking' : (loadingHistory ? 'Loading history' : 'Ready') }}
+          </div>
+        </header>
+
+        <div class="message-list">
+          <div class="empty-chat" *ngIf="messages.length === 0">
+            Ask a question to begin. The assistant will answer using the local model and store the exchange.
+          </div>
+
+          <article
+            class="message"
+            *ngFor="let message of messages; trackBy: trackByMessageIndex"
+            [class.user]="message.role === 'user'"
+            [class.assistant]="message.role === 'assistant'">
+            <div class="message-role">{{ message.role }}</div>
+            <p>{{ message.content }}</p>
+            <time>{{ message.createdAt | date: 'short' }}</time>
+          </article>
+        </div>
+
+        <p class="error chat-error" *ngIf="chatError">{{ chatError }}</p>
+
+        <form class="composer" [formGroup]="chatForm" (ngSubmit)="sendMessage()">
+          <textarea
+            rows="4"
+            formControlName="message"
+            placeholder="Ask anything and press Enter to send">
+          </textarea>
+          <div class="composer-footer">
+            <small *ngIf="messageControl.touched && messageControl.invalid">Message is required.</small>
+            <button class="primary-button" type="submit" [disabled]="sendingMessage">
+              {{ sendingMessage ? 'Sending...' : 'Send message' }}
+            </button>
+          </div>
+        </form>
+      </main>
+    </section>
+  </ng-template>
+</div>

@@ -1,0 +1,15 @@
+spring:
+  data:
+    mongodb:
+      uri: mongodb://localhost:27017/chatbox
+
+server:
+  port: 8080
+
+app:
+  jwt:
+    secret: "change-this-jwt-secret-to-a-long-random-string-at-least-32-characters"
+    expiration-minutes: 240
+  ollama:
+    base-url: http://localhost:11434
+    model: phi3:mini
